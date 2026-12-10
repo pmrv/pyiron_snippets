@@ -44,8 +44,7 @@ class ImportAlarm:
 
     >>> import_alarm.warn_if_failed()
 
-    After the fact, ask the alarm whether the guarded imports worked, instead of
-    juggling sentinel values:
+    Use the `available` attribute to check whether an optional dependency can be used or not:
 
     >>> with ImportAlarm("No mystery for you.") as mystery_alarm:
     ...     import mystery_package
