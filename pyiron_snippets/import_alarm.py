@@ -43,6 +43,16 @@ class ImportAlarm:
     warning message, call :meth:`.warn_if_failed()` after the with statement.
 
     >>> import_alarm.warn_if_failed()
+
+    After the fact, ask the alarm whether the guarded imports worked, instead of
+    juggling sentinel values:
+
+    >>> with ImportAlarm("No mystery for you.") as mystery_alarm:
+    ...     import mystery_package
+    >>> mystery_alarm.imported
+    False
+    >>> mystery_alarm.failed
+    True
     """
 
     def __init__(
@@ -65,6 +75,24 @@ class ImportAlarm:
         # Catching warnings in tests can be janky, so instead open a flag for failing
         # instead.
         self.raise_exception = raise_exception
+        # Without a context manager the caller decides: no message means success.
+        self._imported = message is None
+
+    @property
+    def imported(self) -> bool:
+        """
+        Whether the guarded imports succeeded.
+
+        When used as a context manager this reflects what happened inside the
+        `with` block, regardless of whether a message was given.  Otherwise it is
+        `True` iff no message was given.
+        """
+        return self._imported
+
+    @property
+    def failed(self) -> bool:
+        """Whether the guarded imports failed; the negation of :attr:`imported`."""
+        return not self._imported
 
     def __call__(self, func):
         return self.wrapper(func)
@@ -95,7 +123,11 @@ class ImportAlarm:
         if exc_type is None and exc_value is None and traceback is None:
             # import successful, so silence our warning
             self.message = None
+            self._imported = True
             return
         # True: import broken; retain message, but suppress error
         # False: unrelated error during import, re-raise
-        return issubclass(exc_type, ImportError)
+        broken_import = issubclass(exc_type, ImportError)
+        if broken_import:
+            self._imported = False
+        return broken_import
