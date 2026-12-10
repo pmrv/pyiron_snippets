@@ -244,7 +244,7 @@ Fail gracefully when optional dependencies are missing for (optional) functional
 >>> with import_alarm.ImportAlarm("This warning won't show up") as datetime_alarm:
 ...     import datetime
 >>>
->>> my_magic_alarm.imported, datetime_alarm.imported
+>>> my_magic_alarm.available, datetime_alarm.available
 (False, True)
 >>>
 >>> class Foo:

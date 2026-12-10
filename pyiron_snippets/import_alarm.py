@@ -49,9 +49,9 @@ class ImportAlarm:
 
     >>> with ImportAlarm("No mystery for you.") as mystery_alarm:
     ...     import mystery_package
-    >>> mystery_alarm.imported
+    >>> mystery_alarm.available
     False
-    >>> mystery_alarm.failed
+    >>> mystery_alarm.unavailable
     True
     """
 
@@ -76,10 +76,10 @@ class ImportAlarm:
         # instead.
         self.raise_exception = raise_exception
         # Without a context manager the caller decides: no message means success.
-        self._imported = message is None
+        self._available = message is None
 
     @property
-    def imported(self) -> bool:
+    def available(self) -> bool:
         """
         Whether the guarded imports succeeded.
 
@@ -87,12 +87,12 @@ class ImportAlarm:
         `with` block, regardless of whether a message was given.  Otherwise it is
         `True` iff no message was given.
         """
-        return self._imported
+        return self._available
 
     @property
-    def failed(self) -> bool:
-        """Whether the guarded imports failed; the negation of :attr:`imported`."""
-        return not self._imported
+    def unavailable(self) -> bool:
+        """Whether the guarded imports failed; the negation of :attr:`available`."""
+        return not self._available
 
     def __call__(self, func):
         return self.wrapper(func)
@@ -123,11 +123,11 @@ class ImportAlarm:
         if exc_type is None and exc_value is None and traceback is None:
             # import successful, so silence our warning
             self.message = None
-            self._imported = True
+            self._available = True
             return
         # True: import broken; retain message, but suppress error
         # False: unrelated error during import, re-raise
         broken_import = issubclass(exc_type, ImportError)
         if broken_import:
-            self._imported = False
+            self._available = False
         return broken_import
