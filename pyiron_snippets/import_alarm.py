@@ -44,13 +44,13 @@ class ImportAlarm:
 
     >>> import_alarm.warn_if_failed()
 
-    Use the `available` attribute to check whether an optional dependency can be used or not:
+    Use the `target_available` attribute to check whether an optional dependency can be used or not:
 
     >>> with ImportAlarm("No mystery for you.") as mystery_alarm:
     ...     import mystery_package
-    >>> mystery_alarm.available
+    >>> mystery_alarm.target_available
     False
-    >>> mystery_alarm.unavailable
+    >>> mystery_alarm.target_unavailable
     True
     """
 
@@ -75,10 +75,10 @@ class ImportAlarm:
         # instead.
         self.raise_exception = raise_exception
         # Without a context manager the caller decides: no message means success.
-        self._available = message is None
+        self._target_available = message is None
 
     @property
-    def available(self) -> bool:
+    def target_available(self) -> bool:
         """
         Whether the guarded imports succeeded.
 
@@ -86,12 +86,12 @@ class ImportAlarm:
         `with` block, regardless of whether a message was given.  Otherwise it is
         `True` iff no message was given.
         """
-        return self._available
+        return self._target_available
 
     @property
-    def unavailable(self) -> bool:
-        """Whether the guarded imports failed; the negation of :attr:`available`."""
-        return not self._available
+    def target_unavailable(self) -> bool:
+        """Whether the guarded imports failed; the negation of :attr:`target_available`."""
+        return not self._target_available
 
     def __call__(self, func):
         return self.wrapper(func)
@@ -122,11 +122,11 @@ class ImportAlarm:
         if exc_type is None and exc_value is None and traceback is None:
             # import successful, so silence our warning
             self.message = None
-            self._available = True
+            self._target_available = True
             return
         # True: import broken; retain message, but suppress error
         # False: unrelated error during import, re-raise
         broken_import = issubclass(exc_type, ImportError)
         if broken_import:
-            self._available = False
+            self._target_available = False
         return broken_import
